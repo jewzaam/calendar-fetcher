@@ -120,7 +120,7 @@ def fetch_sheet_tab_data(file_id: str, tab_name: str, output_path: str) -> str |
             "get",
             params={
                 "spreadsheetId": file_id,
-                "range": f"'{tab_name}'",
+                "range": "'" + tab_name.replace("'", "''") + "'",
             },
             output_file=output_path,
             format="csv",

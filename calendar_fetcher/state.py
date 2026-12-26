@@ -14,16 +14,21 @@ logger = logging.getLogger(__name__)
 def read_state_file(output_dir: Path) -> dict:
     """Read and return the full state file contents.
 
-    Returns empty dict if the file is missing or malformed.
+    Returns empty dict if the file is missing, malformed or not a JSON object.
     """
     state_path = output_dir / STATE_FILENAME
     if not state_path.exists():
         return {}
     try:
         with open(state_path, encoding="utf-8") as f:
-            return json.load(f)
-    except (json.JSONDecodeError, OSError):
+            data = json.load(f)
+    except (json.JSONDecodeError, OSError) as e:
+        logger.warning(f"Ignoring unreadable state file {state_path}: {e}")
         return {}
+    if not isinstance(data, dict):
+        logger.warning(f"Ignoring state file {state_path}: not a JSON object")
+        return {}
+    return data
 
 
 def write_state_key(output_dir: Path, key: str, value: object) -> Path:

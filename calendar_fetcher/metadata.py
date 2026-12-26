@@ -147,7 +147,11 @@ def write_metadata(metadata: dict, output_dir: Path, filename: str) -> Path:
         try:
             with open(output_path, encoding="utf-8") as f:
                 existing = json.load(f)
-        except (json.JSONDecodeError, OSError):
+        except (json.JSONDecodeError, OSError) as e:
+            logger.warning(f"Ignoring unreadable existing metadata {output_path}: {e}")
+            existing = {}
+        if not isinstance(existing, dict):
+            logger.warning(f"Ignoring existing metadata {output_path}: not an object")
             existing = {}
 
         # Merge artifacts by source_url
@@ -165,8 +169,8 @@ def write_metadata(metadata: dict, output_dir: Path, filename: str) -> Path:
         existing.update(metadata)
         metadata = existing
 
-    with open(output_path, "w", encoding="utf-8") as f:
-        json.dump(metadata, f, indent=2)
+    # Serialize first so a failure cannot leave a truncated sidecar behind.
+    output_path.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
 
     logger.info(f"Wrote metadata to {output_path}")
     return output_path
@@ -219,7 +223,10 @@ def refresh_all_metadata(output_dir: Path) -> int:
         try:
             with open(meta_file, encoding="utf-8") as f:
                 metadata = json.load(f)
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, OSError):
+            logger.warning(f"Skipping malformed metadata file: {meta_file}")
+            continue
+        if not isinstance(metadata, dict):
             logger.warning(f"Skipping malformed metadata file: {meta_file}")
             continue
 
@@ -229,16 +236,21 @@ def refresh_all_metadata(output_dir: Path) -> int:
         if not calendar_response:
             logger.debug(f"Skipping {meta_file.name}: no calendar API response")
             continue
-        parsed = parse_event(calendar_response, metadata.get("calendar_id", ""))
+        try:
+            parsed = parse_event(calendar_response, metadata.get("calendar_id", ""))
+        except (KeyError, TypeError, AttributeError):
+            logger.exception(
+                f"Skipping {meta_file.name}: unparseable calendar response"
+            )
+            continue
 
         metadata["summary"] = parsed.summary
         metadata["start"] = parsed.start
         metadata["end"] = parsed.end
         metadata["recurring_event_id"] = parsed.recurring_event_id
 
-        # Write updated metadata
-        with open(meta_file, "w", encoding="utf-8") as f:
-            json.dump(metadata, f, indent=2)
+        # Write updated metadata (serialize first: never truncate on failure)
+        meta_file.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
 
         logger.info(f"Refreshed {meta_file.name}")
         count += 1
@@ -275,5 +287,6 @@ def read_fetch_state(output_dir: Path) -> date | None:
         return None
     try:
         return datetime.fromisoformat(modified_on).date()
-    except (ValueError, TypeError):
+    except (ValueError, TypeError) as e:
+        logger.warning(f"Ignoring invalid modified_on {modified_on!r} in state: {e}")
         return None
