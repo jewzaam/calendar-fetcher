@@ -114,3 +114,14 @@ def test_build_filename_truncation_preserves_document_id():
     )
     assert len(result) <= 255
     assert "117tc8rk3KHPNX8TqWj68RU4N6uRccgw" in result
+
+
+def test_build_filename_neutralizes_path_characters_in_document_id():
+    name = build_filename(
+        date="2024-01-15",
+        meeting_title="Standup",
+        document_title="Notes",
+        document_id=r"../..\evil/id",
+        ext="md",
+    )
+    assert "/" not in name and "\\" not in name and ".." not in name

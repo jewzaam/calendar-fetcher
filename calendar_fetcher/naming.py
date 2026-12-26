@@ -47,6 +47,9 @@ def build_filename(
 
     Truncates meeting and document title slugs to stay within max_length.
     """
+    # Drive ids are [A-Za-z0-9_-]; anything else (path separators, "..") must
+    # not reach the output path.
+    document_id = re.sub(r"[^A-Za-z0-9_-]", "_", document_id)
     meeting_slug = slugify(meeting_title)
     doc_slug = slugify(document_title)
     tab_slug = slugify(tab_name) if tab_name is not None else None

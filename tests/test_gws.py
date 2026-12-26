@@ -372,3 +372,24 @@ class TestCheckAuthScopes:
 
         with patch("subprocess.run", return_value=mock_result):
             check_auth_scopes(consolidate=True)
+
+
+class TestDebugLogRedaction:
+    """The debug log must not carry request payloads (document text, ids)."""
+
+    def test_debug_log_hides_json_and_params_values(self, caplog):
+        mock_result = MagicMock()
+        mock_result.returncode = 0
+        mock_result.stdout = "{}"
+        with patch("calendar_fetcher.gws.subprocess.run", return_value=mock_result):
+            with caplog.at_level("DEBUG", logger="calendar_fetcher.gws"):
+                run_gws_write(
+                    "docs",
+                    "documents",
+                    "batchUpdate",
+                    params={"documentId": "DOC-ID-SECRET"},
+                    json_body={"text": "SECRET MEETING NOTES"},
+                )
+        assert "SECRET MEETING NOTES" not in caplog.text
+        assert "DOC-ID-SECRET" not in caplog.text
+        assert "gws docs documents batchUpdate" in caplog.text

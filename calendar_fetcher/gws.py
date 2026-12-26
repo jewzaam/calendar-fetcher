@@ -32,6 +32,18 @@ class GWSError(Exception):
     """Raised when a gws CLI command fails."""
 
 
+_PAYLOAD_FLAGS = ("--json", "--params")
+
+
+def _redact_cmd(cmd: list[str]) -> str:
+    """Return the command line with payload values (document text, ids) hidden."""
+    shown = [
+        "<redacted>" if i and cmd[i - 1] in _PAYLOAD_FLAGS else arg
+        for i, arg in enumerate(cmd)
+    ]
+    return " ".join(shown)
+
+
 _QUOTA_BACKOFF_SCHEDULE = [5, 10, 15]
 _MAX_QUOTA_RETRIES = 10
 
@@ -39,7 +51,7 @@ _MAX_QUOTA_RETRIES = 10
 def _run_gws_cmd(cmd: list[str], label: str, *, parse_json: bool = True) -> dict:
     """Execute a gws command with retry, backoff, and optional parsing."""
     for attempt in range(_MAX_QUOTA_RETRIES + 1):
-        logger.debug(f"Running: {' '.join(cmd)}")
+        logger.debug(f"Running: {_redact_cmd(cmd)}")
         try:
             result = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
         except subprocess.TimeoutExpired:
