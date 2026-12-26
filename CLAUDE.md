@@ -92,3 +92,10 @@ When `--log-file` is set, logs go to a `RotatingFileHandler` (2MB, 1 backup) **i
 | `index.json` | Summary index of all meetings and downloaded files |
 | `fetcher-state.json` | Last run timestamp for lookback anchoring |
 | `fetch.log` | Log file (when `--log-file` is used) |
+
+## Documentation
+
+- [README.md](README.md): install and usage
+- [TEST_PLAN.md](TEST_PLAN.md): test plan
+- [docs/consolidate-design.md](docs/consolidate-design.md): design of the `consolidate` subcommand
+- [docs/notebooklm-notes.md](docs/notebooklm-notes.md): NotebookLM notes
