@@ -40,6 +40,9 @@ def _scan_doc_artifacts(output_dir: Path) -> dict[str, DocInfo]:
         except (json.JSONDecodeError, OSError):
             logger.warning(f"Skipping malformed metadata file: {meta_file}")
             continue
+        if not isinstance(meta, dict):
+            logger.warning(f"Skipping malformed metadata file: {meta_file}")
+            continue
 
         summary = meta.get("summary", "")
         start = meta.get("start", "")
@@ -49,6 +52,8 @@ def _scan_doc_artifacts(output_dir: Path) -> dict[str, DocInfo]:
         )
 
         for artifact in meta.get("artifacts", []):
+            if not isinstance(artifact, dict):
+                continue
             if artifact.get("mime_type") != GOOGLE_DOC_MIME:
                 continue
             local_file = artifact.get("local_file")
@@ -343,7 +348,8 @@ def consolidate(output_dir: Path, output_doc_id: str) -> tuple[int, int, int]:
             failed += 1
             logger.exception(f"Failed to consolidate doc: {file_id}")
 
-    logger.info(
+    log = logger.warning if failed else logger.info
+    log(
         f"Consolidation complete: "
         f"{created} created, {updated} updated, "
         f"{skipped} skipped, {failed} failed"

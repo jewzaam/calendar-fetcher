@@ -203,7 +203,13 @@ def handle_fetch(args: argparse.Namespace) -> None:
 
     # Fetch events
     events = calendar_client.list_events(args.calendar_id, time_min, time_max)
-    parsed_events = [calendar_client.parse_event(e, args.calendar_id) for e in events]
+    parsed_events = []
+    for e in events:
+        try:
+            parsed_events.append(calendar_client.parse_event(e, args.calendar_id))
+        except (KeyError, TypeError, AttributeError):
+            event_id = e.get("id") if isinstance(e, dict) else None
+            logger.exception(f"Skipping malformed event (id={event_id!r})")
 
     # Process events
     exporter.process_events(parsed_events, output_dir, dryrun=args.dryrun)
@@ -246,13 +252,16 @@ def handle_status(args: argparse.Namespace) -> None:
         try:
             with open(meta_file, encoding="utf-8") as f:
                 data = json.load(f)
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, OSError, UnicodeDecodeError):
+            logger.warning(f"Skipping malformed metadata file: {meta_file}")
+            continue
+        if not isinstance(data, dict):
             logger.warning(f"Skipping malformed metadata file: {meta_file}")
             continue
         total_files += sum(
             1
             for artifact in data.get("artifacts", [])
-            if artifact.get("local_file") is not None
+            if isinstance(artifact, dict) and artifact.get("local_file") is not None
         )
 
     print(f"Total meetings: {total_meetings}")

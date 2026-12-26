@@ -306,7 +306,8 @@ def process_events(
         parts.append(f"{failed_artifacts} failed")
     if failed_events:
         parts.append(f"{failed_events} events errored")
-    logger.info(", ".join(parts) + ")")
+    log = logger.warning if (failed_artifacts or failed_events) else logger.info
+    log(", ".join(parts) + ")")
 
     return records
 
