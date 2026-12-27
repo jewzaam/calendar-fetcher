@@ -96,10 +96,11 @@ def test_handle_fetch_skips_malformed_event(
         dryrun=False,
         quiet=True,
     )
-    with caplog.at_level(logging.ERROR):
+    with caplog.at_level(logging.WARNING):
         handle_fetch(args)
     assert mock_exporter.process_events.call_args[0][0] == ["parsed"]
     assert "Skipping malformed event" in caplog.text
+    assert "Skipped 1 malformed event(s) of 2" in caplog.text
 
 
 def test_sheet_tab_name_quote_is_escaped(tmp_path):
