@@ -67,7 +67,8 @@ def test_status_tolerates_bad_sidecars(tmp_path, capsys):
     handle_status(argparse.Namespace(output_dir=str(tmp_path)))
     out = capsys.readouterr().out
     assert "Total meetings: 3" in out
-    assert "Total downloaded files: 1" in out
+    # plain-string artifacts count, matching index.json
+    assert "Total downloaded files: 2" in out
 
 
 def test_scan_doc_artifacts_tolerates_bad_sidecars(tmp_path):
