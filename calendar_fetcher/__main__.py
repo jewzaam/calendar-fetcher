@@ -262,9 +262,11 @@ def handle_status(args: argparse.Namespace) -> None:
         if not isinstance(data, dict):
             logger.warning(f"Skipping malformed metadata file: {meta_file}")
             continue
+        # Normalize like build_index_entry so status agrees with index.json.
+        artifacts = [metadata._normalize_artifact(a) for a in data.get("artifacts", [])]
         total_files += sum(
             1
-            for artifact in data.get("artifacts", [])
+            for artifact in artifacts
             if isinstance(artifact, dict) and artifact.get("local_file") is not None
         )
 
