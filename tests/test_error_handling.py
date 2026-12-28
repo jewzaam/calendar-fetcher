@@ -7,6 +7,8 @@ import json
 import logging
 from unittest.mock import patch
 
+import pytest
+
 from calendar_fetcher import config
 from calendar_fetcher.__main__ import handle_fetch, handle_status
 from calendar_fetcher.consolidator import _scan_doc_artifacts
@@ -83,11 +85,11 @@ def test_scan_doc_artifacts_tolerates_bad_sidecars(tmp_path):
 @patch("calendar_fetcher.__main__.exporter")
 @patch("calendar_fetcher.__main__.calendar_client")
 @patch("calendar_fetcher.__main__.check_auth_scopes")
-def test_handle_fetch_skips_malformed_event(
-    _auth, mock_client, mock_exporter, _metadata, tmp_path, caplog
+def test_handle_fetch_reports_all_malformed_events_then_fails(
+    _auth, mock_client, mock_exporter, mock_metadata, tmp_path, caplog
 ):
-    mock_client.list_events.return_value = [{"summary": "no id"}, {"id": "ok"}]
-    mock_client.parse_event.side_effect = [KeyError("id"), "parsed"]
+    mock_client.list_events.return_value = [{"id": "a"}, {"id": "ok"}, {"id": "b"}]
+    mock_client.parse_event.side_effect = [KeyError("x"), "parsed", TypeError("y")]
     args = argparse.Namespace(
         drive_folder_id=None,
         output_dir=str(tmp_path),
@@ -97,11 +99,12 @@ def test_handle_fetch_skips_malformed_event(
         dryrun=False,
         quiet=True,
     )
-    with caplog.at_level(logging.WARNING):
+    with caplog.at_level(logging.WARNING), pytest.raises(RuntimeError, match="2 of 3"):
         handle_fetch(args)
-    assert mock_exporter.process_events.call_args[0][0] == ["parsed"]
-    assert "Skipping malformed event" in caplog.text
-    assert "Skipped 1 malformed event(s) of 2" in caplog.text
+    assert "id='a'" in caplog.text
+    assert "id='b'" in caplog.text
+    mock_exporter.process_events.assert_not_called()
+    mock_metadata.write_fetch_state.assert_not_called()
 
 
 def test_sheet_tab_name_quote_is_escaped(tmp_path):

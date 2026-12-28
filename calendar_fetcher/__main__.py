@@ -204,16 +204,18 @@ def handle_fetch(args: argparse.Namespace) -> None:
     # Fetch events
     events = calendar_client.list_events(args.calendar_id, time_min, time_max)
     parsed_events = []
-    skipped = 0
+    failed = 0
     for e in events:
         try:
             parsed_events.append(calendar_client.parse_event(e, args.calendar_id))
         except (KeyError, TypeError, AttributeError):
             event_id = e.get("id") if isinstance(e, dict) else None
-            logger.exception(f"Skipping malformed event (id={event_id!r})")
-            skipped += 1
-    if skipped:
-        logger.warning(f"Skipped {skipped} malformed event(s) of {len(events)}")
+            logger.exception(f"Failed to parse event (id={event_id!r})")
+            failed += 1
+    if failed:
+        # Same outcome as before (uncaught error, non-zero exit, nothing written),
+        # but every failing event is reported first.
+        raise RuntimeError(f"{failed} of {len(events)} event(s) failed to parse")
 
     # Process events
     exporter.process_events(parsed_events, output_dir, dryrun=args.dryrun)
