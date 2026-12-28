@@ -62,7 +62,7 @@ test-verbose: install-dev  ## Run pytest with verbose output
 coverage: install-dev  ## Run pytest with coverage
 	$(PYTHON) -m pytest --cov=$(PACKAGE_NAME) --cov-report=term
 
-mutation: install-dev  ## Run mutation testing (not part of check — run in CI or on-demand)
+mutation: install-dev  ## Run mutation testing (local only, not part of check)
 	$(PYTHON) -m mutmut run --CI --paths-to-mutate "$(PACKAGE_NAME)"
 
 mutation-report:  ## Show results of last mutation run
