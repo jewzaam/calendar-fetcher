@@ -236,13 +236,7 @@ def refresh_all_metadata(output_dir: Path) -> int:
         if not calendar_response:
             logger.debug(f"Skipping {meta_file.name}: no calendar API response")
             continue
-        try:
-            parsed = parse_event(calendar_response, metadata.get("calendar_id", ""))
-        except (KeyError, TypeError, AttributeError):
-            logger.exception(
-                f"Skipping {meta_file.name}: unparseable calendar response"
-            )
-            continue
+        parsed = parse_event(calendar_response, metadata.get("calendar_id", ""))
 
         metadata["summary"] = parsed.summary
         metadata["start"] = parsed.start
