@@ -57,13 +57,14 @@ def test_refresh_all_metadata_skips_non_object_file(tmp_path):
     assert refresh_all_metadata(tmp_path) == 0
 
 
-def test_refresh_all_metadata_aborts_on_unparsable_response(tmp_path):
+def test_refresh_all_metadata_aborts_on_unparsable_response(tmp_path, caplog):
     bad = {"api_responses": {"calendar": {"summary": "no id"}}}
     (tmp_path / "b.meta.json").write_text(json.dumps(bad), encoding="utf-8")
     before = (tmp_path / "b.meta.json").read_text("utf-8")
     with pytest.raises(KeyError):
         refresh_all_metadata(tmp_path)
     assert (tmp_path / "b.meta.json").read_text("utf-8") == before
+    assert "b.meta.json" in caplog.text
 
 
 def test_status_tolerates_bad_sidecars(tmp_path, capsys):
