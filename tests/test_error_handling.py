@@ -52,12 +52,17 @@ def test_write_metadata_existing_non_object(tmp_path, caplog):
     assert "a.meta.json" in caplog.text
 
 
-def test_refresh_all_metadata_skips_bad_files(tmp_path):
+def test_refresh_all_metadata_skips_non_object_file(tmp_path):
     (tmp_path / "a.meta.json").write_text("[]", encoding="utf-8")
+    assert refresh_all_metadata(tmp_path) == 0
+
+
+def test_refresh_all_metadata_aborts_on_unparsable_response(tmp_path):
     bad = {"api_responses": {"calendar": {"summary": "no id"}}}
     (tmp_path / "b.meta.json").write_text(json.dumps(bad), encoding="utf-8")
     before = (tmp_path / "b.meta.json").read_text("utf-8")
-    assert refresh_all_metadata(tmp_path) == 0
+    with pytest.raises(KeyError):
+        refresh_all_metadata(tmp_path)
     assert (tmp_path / "b.meta.json").read_text("utf-8") == before
 
 
